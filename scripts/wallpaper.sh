@@ -3,11 +3,22 @@
 # Renders a lobby page to a PNG and sets it as the macOS desktop picture.
 # macOS shows the desktop picture on the lock screen, so this changes both.
 #
+# Each run renders the next view in the rotation, so a launchd job on a five
+# minute interval cycles the lock screen through the views and keeps every one
+# of them current. The rotation is done here rather than with the macOS
+# "change picture every N minutes" setting, because that setting is scripted
+# through System Events, which recent macOS releases apply unreliably.
+#
 # Usage:
 #   ./scripts/wallpaper.sh [url] [width] [height] [scale]
 #
 # Example:
 #   ./scripts/wallpaper.sh https://exclam.ai/map 3456 2234
+#
+# Environment:
+#   LOBBY_VIEWS   space separated views to cycle. Default "live day month year".
+#                 Each becomes ?window=<view> on the URL.
+#   LOBBY_VIEW    render only this view and do not rotate.
 #
 # Install it on a timer with scripts/wallpaper-launchd.md.
 
@@ -32,6 +43,26 @@ fi
 OUT_DIR="${HOME}/Pictures/matchmaking-lobby"
 mkdir -p "$OUT_DIR"
 
+# Pick the view for this run.
+if [ -n "${LOBBY_VIEW:-}" ]; then
+  VIEW="$LOBBY_VIEW"
+else
+  read -r -a VIEWS <<< "${LOBBY_VIEWS:-live day month year}"
+  STATE_FILE="${OUT_DIR}/.view-index"
+  INDEX="$(cat "$STATE_FILE" 2>/dev/null || echo 0)"
+  case "$INDEX" in
+    ''|*[!0-9]*) INDEX=0 ;;
+  esac
+  VIEW="${VIEWS[$(( INDEX % ${#VIEWS[@]} ))]}"
+  echo $(( (INDEX + 1) % ${#VIEWS[@]} )) > "$STATE_FILE"
+fi
+
+# Append the view to the URL, keeping any query string the caller passed.
+case "$URL" in
+  *\?*) TARGET_URL="${URL}&window=${VIEW}" ;;
+  *) TARGET_URL="${URL}?window=${VIEW}" ;;
+esac
+
 # macOS caches the desktop picture by path, so a new file name each run is the
 # only reliable way to make the change appear. Two names alternate, which keeps
 # the directory small.
@@ -40,23 +71,23 @@ LAST="$(cat "$LAST_FILE" 2>/dev/null || echo 2)"
 NEXT=$(( LAST == 1 ? 2 : 1 ))
 TARGET="${OUT_DIR}/lobby-${NEXT}.png"
 
-# The page needs its data before the shot. 6 seconds covers the first poll.
+# The page needs its data before the shot. 8 seconds covers the first fetch.
 "$CHROME" \
   --headless \
   --disable-gpu \
   --hide-scrollbars \
-  --virtual-time-budget=6000 \
+  --virtual-time-budget=8000 \
   --window-size="$(( WIDTH / SCALE )),$(( HEIGHT / SCALE ))" \
   --force-device-scale-factor="${SCALE}" \
   --screenshot="$TARGET" \
-  "$URL" >/dev/null 2>&1
+  "$TARGET_URL" >/dev/null 2>&1
 
 if [ ! -s "$TARGET" ]; then
-  echo "error: the screenshot is empty — is ${URL} reachable?" >&2
+  echo "error: the screenshot is empty — is ${TARGET_URL} reachable?" >&2
   exit 1
 fi
 
 osascript -e "tell application \"System Events\" to tell every desktop to set picture to \"${TARGET}\""
 echo "$NEXT" > "$LAST_FILE"
 
-echo "wallpaper set: ${TARGET}"
+echo "wallpaper set: ${VIEW} → ${TARGET}"

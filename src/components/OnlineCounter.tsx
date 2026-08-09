@@ -27,6 +27,14 @@ function useCountUp(value: number, enabled: boolean, durationMs: number): number
     }
     const from = fromRef.current;
     if (from === value) return;
+    // The first real value snaps. Counting up from zero is a cliché, and it
+    // also means a headless renderer — a screenshot service, a wallpaper job —
+    // captures the true number instead of whatever frame it caught.
+    if (from === 0) {
+      setShown(value);
+      fromRef.current = value;
+      return;
+    }
     const start = performance.now();
     const step = (now: number) => {
       const progress = Math.min(1, (now - start) / durationMs);
