@@ -7,6 +7,8 @@ export interface PresenceMapProps {
   presences?: LobbyPresence[];
   /** Draws the slow sweep across the map. Ignored when the user asks for reduced motion. */
   sweep?: boolean;
+  /** Multiplies every marker radius. Below 1 for a finer map, above 1 for a bolder one. */
+  markerScale?: number;
   /** Extra class on the root element. */
   className?: string;
   /** Accessible description of the map. */
@@ -49,16 +51,25 @@ function buildMarkers(presences: LobbyPresence[]): Marker[] {
   return [...byCell.values()].sort((a, b) => a.count - b.count);
 }
 
-/** Marker radius grows with the number of people, slowly. */
-function markerRadius(count: number): number {
-  return Math.min(2, 0.7 + Math.log2(count + 1) * 0.3);
+/**
+ * Marker radius grows with the number of people, slowly. The dots stay small
+ * on purpose: a busy map should read as a scatter of points, not as blobs.
+ */
+function markerRadius(count: number, scale: number): number {
+  return Math.min(1.3, 0.42 + Math.log2(count + 1) * 0.18) * scale;
 }
 
 /**
  * A dot-matrix world map with a glowing marker per populated cell.
  * The land mask is generated at build time, so this renders offline.
  */
-export function PresenceMap({ presences = [], sweep = true, className, ariaLabel }: PresenceMapProps) {
+export function PresenceMap({
+  presences = [],
+  sweep = true,
+  markerScale = 1,
+  className,
+  ariaLabel,
+}: PresenceMapProps) {
   const landPath = useMemo(() => buildLandPath(), []);
   const markers = useMemo(() => buildMarkers(presences), [presences]);
   const rawId = useId();
@@ -108,13 +119,13 @@ export function PresenceMap({ presences = [], sweep = true, className, ariaLabel
         ) : null}
 
         {markers.map((marker) => {
-          const radius = markerRadius(marker.count);
+          const radius = markerRadius(marker.count, markerScale);
           return (
             <g key={marker.key} className={marker.self ? "ml-map__marker ml-map__marker--self" : "ml-map__marker"}>
               <circle
                 cx={marker.x}
                 cy={marker.y}
-                r={radius * 2.8}
+                r={radius * 2.4}
                 fill={`url(#${id}-${marker.self ? "glow-self" : "glow"})`}
               />
               <circle className="ml-map__marker-core" cx={marker.x} cy={marker.y} r={radius} />

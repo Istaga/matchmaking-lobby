@@ -20,6 +20,10 @@
 #                 Each becomes ?window=<view> on the URL.
 #   LOBBY_VIEW    render only this view and do not rotate.
 #
+# The scope can also be pinned from a file, which is how the SwiftBar plugin
+# drives it: write a view name into ~/Pictures/matchmaking-lobby/.scope to pin
+# it, or the word "rotate" to go back to cycling.
+#
 # Install it on a timer with scripts/wallpaper-launchd.md.
 
 set -euo pipefail
@@ -43,9 +47,18 @@ fi
 OUT_DIR="${HOME}/Pictures/matchmaking-lobby"
 mkdir -p "$OUT_DIR"
 
-# Pick the view for this run.
+# Pick the view for this run. An explicit variable wins, then the pinned scope
+# file, then the rotation.
+PINNED=""
+if [ -f "${OUT_DIR}/.scope" ]; then
+  PINNED="$(tr -d '[:space:]' < "${OUT_DIR}/.scope")"
+  [ "$PINNED" = "rotate" ] && PINNED=""
+fi
+
 if [ -n "${LOBBY_VIEW:-}" ]; then
   VIEW="$LOBBY_VIEW"
+elif [ -n "$PINNED" ]; then
+  VIEW="$PINNED"
 else
   read -r -a VIEWS <<< "${LOBBY_VIEWS:-live day month year}"
   STATE_FILE="${OUT_DIR}/.view-index"

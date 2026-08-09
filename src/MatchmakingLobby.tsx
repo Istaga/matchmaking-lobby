@@ -33,6 +33,8 @@ export interface MatchmakingLobbyProps {
   theme?: LobbyTheme;
   /** Draws the sweep across the map. Default true. */
   sweep?: boolean;
+  /** Multiplies every marker radius. Below 1 for a finer map. */
+  markerScale?: number;
   /** Extra node below the counter, inside the panel. */
   children?: ReactNode;
   className?: string;
@@ -58,6 +60,7 @@ export function MatchmakingLobby({
   hints,
   theme = "night",
   sweep = true,
+  markerScale = 1,
   children,
   className,
 }: MatchmakingLobbyProps) {
@@ -73,7 +76,7 @@ export function MatchmakingLobby({
           message={message}
           footer={hints && hints.length > 0 ? <ButtonHints hints={hints} /> : undefined}
         >
-          <PresenceMap presences={presences} sweep={sweep} />
+          <PresenceMap presences={presences} sweep={sweep} markerScale={markerScale} />
           <OnlineCounter value={counterValue} label={counterLabel} />
           {children}
         </LobbyPanel>
