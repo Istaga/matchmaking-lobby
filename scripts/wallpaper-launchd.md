@@ -1,11 +1,25 @@
 # Keep the wallpaper live
 
-`scripts/wallpaper.sh` renders a lobby page and sets it as the macOS desktop
-picture. macOS shows the desktop picture on the lock screen, so the lock screen
-follows it. There is no supported way to give the lock screen a live web view —
-a periodic still is the way to do this.
+## What macOS allows
 
-Run it every 20 minutes with launchd.
+| Surface | Can it show a live web page? |
+| --- | --- |
+| Desktop wallpaper | Yes, with a helper app such as Plash |
+| Lock screen | No. macOS renders a still image there |
+| Screen saver | Yes, but only from a signed `.saver` bundle |
+
+The lock screen background is a still image by design. Apple exposes no API for a
+live view there. The two ways to get close:
+
+1. **Refresh the still often.** Set `StartInterval` to `60` below. The lock screen
+   then shows a map that is at most one minute old.
+2. **Live desktop wallpaper.** `brew install --cask plash`, then point Plash at
+   your page. The desktop animates while you use the Mac. The lock screen still
+   shows a still.
+
+## Refresh the still with launchd
+
+Run it every 20 minutes, or every 60 seconds for a near-live lock screen.
 
 1. Save the file below as
    `~/Library/LaunchAgents/com.matchmakinglobby.wallpaper.plist`. Replace
@@ -56,3 +70,5 @@ launchctl unload ~/Library/LaunchAgents/com.matchmakinglobby.wallpaper.plist
 - Images are written to `~/Pictures/matchmaking-lobby/`. Two file names
   alternate, because macOS caches the desktop picture by path.
 - To go back to your own picture: System Settings → Wallpaper.
+- A 60 second interval costs one headless Chrome render per minute. Measure it
+  before you leave it running on battery.
