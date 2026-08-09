@@ -19,6 +19,9 @@
 #   LOBBY_VIEWS   space separated views to cycle. Default "live day month year".
 #                 Each becomes ?window=<view> on the URL.
 #   LOBBY_VIEW    render only this view and do not rotate.
+#   LOBBY_API     API origin used for the pre-render health check.
+#                 Default https://api.exclam.ai.
+#   LOBBY_SKIP_HEALTHCHECK=1  render even when the API has no data.
 #
 # The scope can also be pinned from a file, which is how the SwiftBar plugin
 # drives it: write a view name into ~/Pictures/matchmaking-lobby/.scope to pin
@@ -68,6 +71,24 @@ else
   esac
   VIEW="${VIEWS[$(( INDEX % ${#VIEWS[@]} ))]}"
   echo $(( (INDEX + 1) % ${#VIEWS[@]} )) > "$STATE_FILE"
+fi
+
+# Health check. A scheduled job must never paint an error screen over a good
+# wallpaper, so a page with no data to show is skipped and the current picture
+# is left alone. This is also what lets the timer be installed before the API
+# exists: it does nothing until there is something to draw.
+if [ "${LOBBY_SKIP_HEALTHCHECK:-0}" != "1" ]; then
+  API="${LOBBY_API:-https://api.exclam.ai}"
+  SNAPSHOT="$(curl -fsS -m 10 "${API}/api/presence/map?window=${VIEW}" 2>/dev/null || echo "")"
+  TOTAL="$(printf '%s' "$SNAPSHOT" | sed -n 's/.*"total"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p')"
+  if [ -z "$TOTAL" ]; then
+    echo "skipped: ${API} returned no snapshot for '${VIEW}' — wallpaper unchanged"
+    exit 0
+  fi
+  if [ "$TOTAL" = "0" ]; then
+    echo "skipped: nobody in the '${VIEW}' window — wallpaper unchanged"
+    exit 0
+  fi
 fi
 
 # Append the view to the URL, keeping any query string the caller passed.

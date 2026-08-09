@@ -62,6 +62,13 @@ launchctl load ~/Library/LaunchAgents/com.matchmakinglobby.wallpaper.plist
 launchctl unload ~/Library/LaunchAgents/com.matchmakinglobby.wallpaper.plist
 ```
 
+## Safe to install early
+
+The script health-checks the API before it renders. If the API is unreachable, or the
+window is empty, it leaves your current wallpaper alone and exits 0. So the agent can be
+installed before the endpoint exists: it does nothing until there is something to draw,
+then starts working on its own.
+
 ## Notes
 
 - Pass your display's pixel width and height as arguments 2 and 3.
