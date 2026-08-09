@@ -1,0 +1,58 @@
+{
+  "name": "matchmaking-lobby",
+  "version": "0.1.0",
+  "description": "A live presence lobby UI for web apps: dot-matrix world map, player roster, and online counter. Inspired by classic console matchmaking screens.",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./geo": {
+      "types": "./dist/geo/index.d.ts",
+      "import": "./dist/geo/index.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "scripts": {
+    "generate:land": "bun scripts/generate-land-mask.ts",
+    "generate:timezones": "bun scripts/generate-timezone-table.ts",
+    "generate": "bun run generate:land && bun run generate:timezones",
+    "build": "bun scripts/build.ts",
+    "typecheck": "bun x tsc --noEmit",
+    "demo": "bun x rsbuild dev --root demo"
+  },
+  "keywords": [
+    "presence",
+    "online-users",
+    "world-map",
+    "react",
+    "lobby",
+    "realtime",
+    "saas",
+    "dashboard"
+  ],
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@types/d3-geo": "^3.1.0",
+    "@types/node": "^26.2.0",
+    "@types/react": "^19.0.0",
+    "@types/topojson-client": "^3.1.5",
+    "d3-geo": "^3.1.1",
+    "topojson-client": "^3.1.0",
+    "typescript": "^5.8.2"
+  }
+}

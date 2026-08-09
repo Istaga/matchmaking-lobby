@@ -1,0 +1,557 @@
+/*
+ * matchmaking-lobby — presentation layer.
+ *
+ * Every colour comes from a custom property on `.ml-lobby`, so a host app can
+ * restyle the whole screen by setting a few variables. Three presets ship with
+ * the library: data-ml-theme="night" (default), "amber", "mono".
+ */
+
+.ml-lobby {
+  /* Surfaces */
+  --ml-bg: #060c18;
+  --ml-bg-glow-1: rgba(58, 122, 214, 0.34);
+  --ml-bg-glow-2: rgba(28, 62, 128, 0.42);
+  --ml-panel: rgba(11, 26, 51, 0.72);
+  --ml-panel-border: rgba(129, 172, 233, 0.22);
+  --ml-map-bg: rgba(6, 17, 38, 0.66);
+
+  /* Type */
+  --ml-text: #eaf2ff;
+  --ml-text-dim: #91a9cb;
+  --ml-text-faint: #5d739a;
+
+  /* Marks */
+  --ml-accent: #f0821e;
+  --ml-accent-ink: #1a0d02;
+  --ml-marker: #7fd0ff;
+  --ml-land: rgba(126, 165, 216, 0.42);
+  --ml-sweep: rgba(180, 220, 255, 0.85);
+
+  /* Shape */
+  --ml-radius: 2px;
+  --ml-gap: 20px;
+  --ml-font: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
+  --ml-font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  position: relative;
+  isolation: isolate;
+  padding: clamp(16px, 3vw, 40px);
+  color: var(--ml-text);
+  font-family: var(--ml-font);
+  background-color: var(--ml-bg);
+  overflow: hidden;
+}
+
+.ml-lobby[data-ml-theme="amber"] {
+  --ml-bg: #120b04;
+  --ml-bg-glow-1: rgba(214, 138, 58, 0.3);
+  --ml-bg-glow-2: rgba(120, 64, 20, 0.4);
+  --ml-panel: rgba(38, 23, 8, 0.74);
+  --ml-panel-border: rgba(233, 182, 129, 0.24);
+  --ml-map-bg: rgba(28, 16, 5, 0.7);
+  --ml-text: #fdf1e2;
+  --ml-text-dim: #cba980;
+  --ml-text-faint: #8a6b45;
+  --ml-accent: #ffb020;
+  --ml-accent-ink: #211402;
+  --ml-marker: #ffd489;
+  --ml-land: rgba(214, 168, 110, 0.38);
+  --ml-sweep: rgba(255, 224, 178, 0.8);
+}
+
+.ml-lobby[data-ml-theme="mono"] {
+  --ml-bg: #07090a;
+  --ml-bg-glow-1: rgba(120, 220, 170, 0.16);
+  --ml-bg-glow-2: rgba(40, 70, 60, 0.34);
+  --ml-panel: rgba(14, 20, 19, 0.78);
+  --ml-panel-border: rgba(150, 200, 180, 0.2);
+  --ml-map-bg: rgba(8, 12, 11, 0.72);
+  --ml-text: #e6f5ee;
+  --ml-text-dim: #90ab9f;
+  --ml-text-faint: #5c7168;
+  --ml-accent: #46e39b;
+  --ml-accent-ink: #04150c;
+  --ml-marker: #8affc6;
+  --ml-land: rgba(140, 190, 168, 0.34);
+  --ml-sweep: rgba(190, 255, 225, 0.7);
+}
+
+/* Nebula backdrop: two soft glows plus a fine noise wash. */
+.ml-lobby::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  z-index: -2;
+  background:
+    radial-gradient(38% 44% at 18% 26%, var(--ml-bg-glow-1) 0%, transparent 68%),
+    radial-gradient(52% 60% at 78% 62%, var(--ml-bg-glow-2) 0%, transparent 72%),
+    radial-gradient(120% 120% at 50% 50%, transparent 40%, var(--ml-bg) 100%);
+  animation: ml-drift 46s ease-in-out infinite alternate;
+}
+
+.ml-lobby::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.34;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='180' height='180' filter='url(%23n)' opacity='0.55'/></svg>");
+}
+
+@keyframes ml-drift {
+  from {
+    transform: translate3d(-1.5%, -1%, 0) scale(1.02);
+  }
+  to {
+    transform: translate3d(2%, 1.5%, 0) scale(1.06);
+  }
+}
+
+.ml-lobby__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ml-gap);
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+@media (max-width: 860px) {
+  .ml-lobby__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------------------------------------------------------------- panel -- */
+
+.ml-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(14px, 2vw, 24px);
+  background: var(--ml-panel);
+  border: 1px solid var(--ml-panel-border);
+  border-radius: var(--ml-radius);
+  backdrop-filter: blur(6px);
+}
+
+.ml-panel__title {
+  margin: 0;
+  font-size: clamp(28px, 4.4vw, 48px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--ml-text);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+}
+
+.ml-panel__meta {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ml-panel__meta-line {
+  font-size: 12px;
+  line-height: 1.7;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ml-text-dim);
+}
+
+.ml-panel__status {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-top: 18px;
+  padding: 6px 10px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: var(--ml-radius);
+}
+
+.ml-panel__status-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, var(--ml-accent) 0%, color-mix(in srgb, var(--ml-accent) 72%, #000) 100%);
+  transition: width 320ms linear;
+}
+
+/* Soft edge on the leading side of the fill, so a partial bar does not cut
+ * the label in half. */
+.ml-panel__status-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0 -18px 0 auto;
+  width: 18px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ml-accent) 72%, #000) 0%, transparent 100%);
+}
+
+.ml-panel__status--active .ml-panel__status-fill {
+  animation: ml-pulse 2.4s ease-in-out infinite;
+}
+
+/* The label sits over both the filled and the unfilled part of the bar, so it
+ * uses light text with a dark shadow instead of ink that only reads on one. */
+.ml-panel__status-label {
+  position: relative;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+@keyframes ml-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+.ml-panel__message {
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ml-text);
+}
+
+.ml-panel__body {
+  margin-top: 18px;
+}
+
+.ml-panel__footer {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ml-panel-border);
+}
+
+/* ------------------------------------------------------------------ map -- */
+
+.ml-map {
+  padding: 10px 12px;
+  background: var(--ml-map-bg);
+  border: 1px solid var(--ml-panel-border);
+  border-radius: var(--ml-radius);
+  /* Keeps the sweep and the marker glows inside the map frame. */
+  overflow: hidden;
+}
+
+.ml-map__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.ml-map__land {
+  fill: var(--ml-land);
+}
+
+.ml-map__sweep {
+  animation: ml-sweep 9s linear infinite;
+  opacity: 0.5;
+  mix-blend-mode: screen;
+}
+
+@keyframes ml-sweep {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(220%);
+  }
+}
+
+.ml-map__marker-core {
+  fill: var(--ml-marker);
+  animation: ml-blink 3.4s ease-in-out infinite;
+}
+
+.ml-map__marker--self .ml-map__marker-core {
+  fill: var(--ml-accent);
+}
+
+@keyframes ml-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* -------------------------------------------------------------- counter -- */
+
+.ml-counter {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 12px 2px 0;
+}
+
+.ml-counter__value {
+  font-family: var(--ml-font-mono);
+  font-size: clamp(15px, 2vw, 19px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--ml-text);
+}
+
+.ml-counter__label {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ml-text-dim);
+}
+
+/* ---------------------------------------------------------------- hints -- */
+
+.ml-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.ml-hints__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  font: inherit;
+  color: var(--ml-text-dim);
+  background: none;
+  border: 0;
+}
+
+button.ml-hints__item {
+  cursor: pointer;
+}
+
+button.ml-hints__item:hover .ml-hints__label,
+button.ml-hints__item:focus-visible .ml-hints__label {
+  color: var(--ml-text);
+}
+
+.ml-hints__key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: #08111f;
+  background: #d8e4f5;
+  border-radius: 50%;
+}
+
+.ml-hints__key--accent {
+  background: var(--ml-accent);
+  color: var(--ml-accent-ink);
+}
+.ml-hints__key--green {
+  background: #4ec26a;
+}
+.ml-hints__key--red {
+  background: #e2564b;
+  color: #fff;
+}
+.ml-hints__key--blue {
+  background: #4a90d9;
+  color: #fff;
+}
+.ml-hints__key--amber {
+  background: #e8c23a;
+}
+
+.ml-hints__label {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------- roster -- */
+
+.ml-roster {
+  min-width: 0;
+  padding: clamp(12px, 1.6vw, 18px);
+  background: var(--ml-panel);
+  border: 1px solid var(--ml-panel-border);
+  border-radius: var(--ml-radius);
+  backdrop-filter: blur(6px);
+}
+
+.ml-roster__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ml-panel-border);
+}
+
+.ml-roster__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ml-text);
+}
+
+.ml-roster__max {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--ml-text-dim);
+}
+
+.ml-roster__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ml-roster__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ml-roster__row:last-child {
+  border-bottom: 0;
+}
+
+.ml-roster__row--self {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ml-accent) 22%, transparent) 0%, transparent 88%);
+}
+
+.ml-roster__row--open {
+  opacity: 0.42;
+}
+
+.ml-roster__rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  font-family: var(--ml-font-mono);
+  font-size: 11px;
+  color: var(--ml-text);
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 1px;
+}
+
+.ml-roster__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ml-text);
+}
+
+.ml-roster__name--open {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ml-text-faint);
+}
+
+.ml-roster__score {
+  font-family: var(--ml-font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ml-text-dim);
+}
+
+.ml-roster__badge {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ml-text-dim);
+}
+
+.ml-roster__empty {
+  padding: 18px 8px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ml-text-faint);
+}
+
+/* ---------------------------------------------------------------- voice -- */
+
+.ml-voice {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 12px;
+  height: 12px;
+}
+
+.ml-voice__bar {
+  width: 2px;
+  height: 40%;
+  background: var(--ml-text-faint);
+  border-radius: 1px;
+}
+
+.ml-voice--active .ml-voice__bar {
+  background: var(--ml-marker);
+  animation: ml-voice-bounce 900ms ease-in-out infinite;
+}
+
+.ml-voice--active .ml-voice__bar:nth-child(2) {
+  animation-delay: 140ms;
+}
+
+.ml-voice--active .ml-voice__bar:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+@keyframes ml-voice-bounce {
+  0%,
+  100% {
+    height: 35%;
+  }
+  50% {
+    height: 100%;
+  }
+}
+
+/* ------------------------------------------------------------------ a11y -- */
+
+.ml-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-lobby::before,
+  .ml-map__sweep,
+  .ml-map__marker-core,
+  .ml-panel__status--active .ml-panel__status-fill,
+  .ml-voice--active .ml-voice__bar {
+    animation: none;
+  }
+}
