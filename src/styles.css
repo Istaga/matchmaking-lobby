@@ -35,6 +35,10 @@
 
   position: relative;
   isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  /* Centres the lobby when the host gives the root a height, e.g. 100dvh. */
+  justify-content: center;
   padding: clamp(16px, 3vw, 40px);
   color: var(--ml-text);
   font-family: var(--ml-font);
@@ -114,6 +118,9 @@
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   align-items: start;
   gap: var(--ml-gap);
+  /* The width is explicit because auto margins inside the flex root would
+   * otherwise shrink the grid to its content width. */
+  width: 100%;
   max-width: 1180px;
   margin: 0 auto;
 }
@@ -255,8 +262,8 @@
 }
 
 .ml-map__sweep {
-  animation: ml-sweep 9s linear infinite;
-  opacity: 0.5;
+  animation: ml-sweep 11s linear infinite;
+  opacity: 0.22;
   mix-blend-mode: screen;
 }
 

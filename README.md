@@ -145,6 +145,19 @@ string, decoded once, and drawn as a **single** SVG path. There is no map tile
 request, no GeoJSON parse, and no canvas. The whole bundle is ~22 KB before
 compression.
 
+## Bonus: make it your macOS wallpaper
+
+`scripts/wallpaper.sh` renders any lobby page to a PNG and sets it as the
+desktop picture. macOS shows the desktop picture on the lock screen, so your
+lock screen becomes your live user map.
+
+```sh
+./scripts/wallpaper.sh https://your-app.com/map 3456 2234
+```
+
+`scripts/wallpaper-launchd.md` has a launchd agent that refreshes it every 20
+minutes.
+
 ## Development
 
 ```sh
